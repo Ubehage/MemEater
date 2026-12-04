@@ -1,6 +1,6 @@
 VERSION 5.00
 Begin VB.UserControl FloodBar 
-   AutoRedraw      =   -1  'True
+   AutoRedraw      =   0   'False
    BackColor       =   &H00202020&
    ClientHeight    =   2190
    ClientLeft      =   0
@@ -9,67 +9,6 @@ Begin VB.UserControl FloodBar
    EditAtDesignTime=   -1  'True
    ScaleHeight     =   2190
    ScaleWidth      =   5415
-   Begin VB.Label lblRamText 
-      AutoSize        =   -1  'True
-      BackStyle       =   0  'Transparent
-      Caption         =   "Label1"
-      BeginProperty Font 
-         Name            =   "Consolas"
-         Size            =   11.25
-         Charset         =   0
-         Weight          =   700
-         Underline       =   0   'False
-         Italic          =   0   'False
-         Strikethrough   =   0   'False
-      EndProperty
-      ForeColor       =   &H00E0E0E0&
-      Height          =   270
-      Left            =   3390
-      TabIndex        =   2
-      Top             =   525
-      Visible         =   0   'False
-      Width           =   720
-   End
-   Begin VB.Label lbl100 
-      AutoSize        =   -1  'True
-      BackStyle       =   0  'Transparent
-      Caption         =   "100%"
-      BeginProperty Font 
-         Name            =   "Consolas"
-         Size            =   8.25
-         Charset         =   0
-         Weight          =   400
-         Underline       =   0   'False
-         Italic          =   0   'False
-         Strikethrough   =   0   'False
-      EndProperty
-      ForeColor       =   &H00E0E0E0&
-      Height          =   195
-      Left            =   1860
-      TabIndex        =   1
-      Top             =   285
-      Width           =   360
-   End
-   Begin VB.Label lbl0 
-      AutoSize        =   -1  'True
-      BackStyle       =   0  'Transparent
-      Caption         =   "0%"
-      BeginProperty Font 
-         Name            =   "Consolas"
-         Size            =   8.25
-         Charset         =   0
-         Weight          =   400
-         Underline       =   0   'False
-         Italic          =   0   'False
-         Strikethrough   =   0   'False
-      EndProperty
-      ForeColor       =   &H00E0E0E0&
-      Height          =   195
-      Left            =   540
-      TabIndex        =   0
-      Top             =   390
-      Width           =   180
-   End
 End
 Attribute VB_Name = "FloodBar"
 Attribute VB_GlobalNameSpace = False
@@ -84,6 +23,12 @@ Dim m_Max As Currency
 Dim m_Value As Currency
 Dim m_AutoRefresh As Boolean
 Dim m_ShowRamNumbers As Boolean
+
+Dim m_Buffer As DRAW_BUFFER 'Everything is drawn on this memory bitmap (modDraw) and then copied to the window.
+Dim lbl0 As DRAW_LABEL      '"0%" above the left end of the bar.
+Dim lbl100 As DRAW_LABEL    '"100%" above the right end of the bar.
+Dim lblRamText As DRAW_LABEL 'Used/total memory to the right of the bar.
+Dim m_ScaleLabelsDue As Boolean 'The bitmap was cleared: lbl0 and lbl100 must be drawn again (once: text drawn twice gets bolder).
 
 Dim BarRect As RECT
 Dim FloodRect As RECT
@@ -122,12 +67,16 @@ Public Property Let ShowRamNumbers(New_ShowRamNumbers As Boolean)
 End Property
 
 Public Sub Refresh(Optional FullRedraw As Boolean = False)
+  If DrawIsCurrent(m_Buffer, UserControl.ScaleWidth, UserControl.ScaleHeight) = False Then NeedFullRedraw = True
+  Call DrawEnsure(m_Buffer, UserControl.hWnd, UserControl.ScaleWidth, UserControl.ScaleHeight, UserControl.BackColor)
   If FullRedrawNeeded(FullRedraw) Then
     SetRects
-    UserControl.Cls
+    DrawClear m_Buffer, UserControl.BackColor
+    m_ScaleLabelsDue = True
   End If
   Redraw
   lblRamText.Visible = m_ShowRamNumbers
+  DrawPresent m_Buffer
 End Sub
 
 Private Function FullRedrawNeeded(FullRedrawArg As Boolean) As Boolean
@@ -150,11 +99,26 @@ Private Sub Redraw()
   End If
   DrawFlood
   DrawBar
+  DrawLabels
+End Sub
+
+Private Sub DrawLabels()
+  If m_ScaleLabelsDue = True Then
+    DrawLabel m_Buffer, lbl0
+    DrawLabel m_Buffer, lbl100
+    m_ScaleLabelsDue = False
+  End If
+  If m_ShowRamNumbers = False Then Exit Sub
+  'The old text is still on the bitmap: erase it first.
+  With lblRamText
+    If .Width > 0 Then DrawFill m_Buffer, .Left, .Top, ((.Left + .Width) - Screen.TwipsPerPixelX), ((.Top + .Height) - Screen.TwipsPerPixelY), UserControl.BackColor
+  End With
+  DrawLabel m_Buffer, lblRamText, True
 End Sub
 
 Private Sub DrawBar()
   With BarRect
-    UserControl.Line (.Left, .Top)-(.Right, .Bottom), COLOR_OUTLINE_LIGHT, B
+    DrawFrame m_Buffer, .Left, .Top, .Right, .Bottom, COLOR_OUTLINE_LIGHT
   End With
 End Sub
 
@@ -166,13 +130,13 @@ Private Sub DrawFlood()
       fWidth = (.Right - .Left)
     End If
     If fWidth >= 15 Then
-      UserControl.Line (.Left, .Top)-((.Left + fWidth), .Bottom), GetFloodColor(), BF
+      DrawFill m_Buffer, .Left, .Top, (.Left + fWidth), .Bottom, GetFloodColor()
     Else
       fWidth = 0
     End If
     fLeft = (.Left + fWidth)
     fWidth = (.Right - fLeft)
-    If fWidth >= 15 Then UserControl.Line (fLeft, .Top)-(.Right, .Bottom), COLOR_CONTROLS, BF
+    If fWidth >= 15 Then DrawFill m_Buffer, fLeft, .Top, .Right, .Bottom, COLOR_CONTROLS
   End With
 End Sub
 
@@ -185,9 +149,9 @@ End Function
 
 Private Sub UpdateRamLabel()
   Dim w As Long
+  w = lblRamText.Width
+  DrawLabelCaption lblRamText, GetByteSizeString(m_Value, False) & "/" & GetByteSizeString(m_Max, True)
   With lblRamText
-    w = .Width
-    .Caption = GetByteSizeString(m_Value, False) & "/" & GetByteSizeString(m_Max, True)
     If .Width <> w Then NeedFullRedraw = True
     .Left = (UserControl.ScaleWidth - (.Width + Screen.TwipsPerPixelX))
     .ForeColor = GetFloodColor()
@@ -235,11 +199,28 @@ Private Sub SetFloodRect()
 End Sub
 
 Private Sub MoveObjects()
-  lbl0.Move 0, 0
+  lbl0.Left = 0
+  lbl0.Top = 0
   UpdateRamLabel
-  lblRamText.Move (UserControl.ScaleWidth - (lblRamText.Width + Screen.TwipsPerPixelX)), (UserControl.ScaleHeight - lblRamText.Height)
+  lblRamText.Left = (UserControl.ScaleWidth - (lblRamText.Width + Screen.TwipsPerPixelX))
+  lblRamText.Top = (UserControl.ScaleHeight - lblRamText.Height)
   lbl100.Top = lbl0.Top
   SetRects
+End Sub
+
+Private Sub UserControl_Initialize()
+  DrawLabelInit lbl0, "Consolas", 8.25, False, &HE0E0E0, "0%"
+  DrawLabelInit lbl100, "Consolas", 8.25, False, &HE0E0E0, "100%"
+  DrawLabelInit lblRamText, "Consolas", 11.25, True, &HE0E0E0, ""
+  lblRamText.Visible = False
+End Sub
+
+Private Sub UserControl_Paint()
+  If DrawIsCurrent(m_Buffer, UserControl.ScaleWidth, UserControl.ScaleHeight) = True Then DrawPresent m_Buffer Else Refresh True
+End Sub
+
+Private Sub UserControl_Terminate()
+  DrawFree m_Buffer
 End Sub
 
 Private Sub UserControl_InitProperties()

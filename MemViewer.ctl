@@ -1,6 +1,6 @@
 VERSION 5.00
 Begin VB.UserControl MemViewer 
-   AutoRedraw      =   -1  'True
+   AutoRedraw      =   0   'False
    BackColor       =   &H00202020&
    ClientHeight    =   4875
    ClientLeft      =   0
@@ -11,7 +11,7 @@ Begin VB.UserControl MemViewer
    Begin MemEater2.MemFlood flVirtual 
       Height          =   810
       Left            =   555
-      TabIndex        =   2
+      TabIndex        =   1
       Top             =   2400
       Width           =   4065
       _ExtentX        =   7170
@@ -24,7 +24,7 @@ Begin VB.UserControl MemViewer
    Begin MemEater2.MemFlood flRam 
       Height          =   810
       Left            =   480
-      TabIndex        =   1
+      TabIndex        =   0
       Top             =   1125
       Width           =   4890
       _ExtentX        =   8625
@@ -33,26 +33,6 @@ Begin VB.UserControl MemViewer
       Max             =   "100"
       Title           =   "Physical RAM"
       AutoRefresh     =   "True"
-   End
-   Begin VB.Label lblTitle 
-      AutoSize        =   -1  'True
-      BackStyle       =   0  'Transparent
-      Caption         =   "Memory Load"
-      BeginProperty Font 
-         Name            =   "Segoe UI"
-         Size            =   9.75
-         Charset         =   0
-         Weight          =   400
-         Underline       =   0   'False
-         Italic          =   0   'False
-         Strikethrough   =   0   'False
-      EndProperty
-      ForeColor       =   &H00E0E0E0&
-      Height          =   255
-      Left            =   435
-      TabIndex        =   0
-      Top             =   465
-      Width           =   1230
    End
 End
 Attribute VB_Name = "MemViewer"
@@ -64,6 +44,9 @@ Option Explicit
 
 Dim m_Title As String
 
+Dim m_Buffer As DRAW_BUFFER 'Everything is drawn on this memory bitmap (modDraw) and then copied to the window.
+Dim lblTitle As DRAW_LABEL
+
 Dim BorderRect As RECT
 
 Public Property Get Title() As String
@@ -71,7 +54,8 @@ Public Property Get Title() As String
 End Property
 Public Property Let Title(New_Title As String)
   m_Title = New_Title
-  lblTitle.Caption = m_Title
+  DrawLabelCaption lblTitle, m_Title
+  Redraw
 End Property
 
 Public Sub Refresh()
@@ -97,13 +81,16 @@ Public Sub UpdateMemoryBars()
 End Sub
 
 Private Sub Redraw()
-  UserControl.Cls
+  Call DrawEnsure(m_Buffer, UserControl.hWnd, UserControl.ScaleWidth, UserControl.ScaleHeight, UserControl.BackColor)
+  DrawClear m_Buffer, UserControl.BackColor
   DrawBorder
+  DrawLabel m_Buffer, lblTitle
+  DrawPresent m_Buffer
 End Sub
 
 Private Sub DrawBorder()
   With BorderRect
-    UserControl.Line (.Left, .Top)-(.Right, .Bottom), COLOR_OUTLINE, B
+    DrawFrame m_Buffer, .Left, .Top, .Right, .Bottom, COLOR_OUTLINE
   End With
 End Sub
 
@@ -117,10 +104,23 @@ End Sub
 
 Private Sub MoveObjects()
   SetBorderRect
-  lblTitle.Move (BorderRect.Left + (Screen.TwipsPerPixelX * 3)), (BorderRect.Top + (Screen.TwipsPerPixelY * 3))
+  lblTitle.Left = (BorderRect.Left + (Screen.TwipsPerPixelX * 3))
+  lblTitle.Top = (BorderRect.Top + (Screen.TwipsPerPixelY * 3))
   flRam.Move lblTitle.Left, ((lblTitle.Top + lblTitle.Height) + (Screen.TwipsPerPixelX * 2)), (BorderRect.Right - (lblTitle.Left * 2))
   flVirtual.Move flRam.Left, ((flRam.Top + flRam.Height) + (Screen.TwipsPerPixelY * 2)), flRam.Width
   BorderRect.Bottom = ((flVirtual.Top + flVirtual.Height) + (Screen.TwipsPerPixelY * 3))
+End Sub
+
+Private Sub UserControl_Initialize()
+  DrawLabelInit lblTitle, "Segoe UI", 9.75, False, &HE0E0E0, "Memory Load"
+End Sub
+
+Private Sub UserControl_Paint()
+  If DrawIsCurrent(m_Buffer, UserControl.ScaleWidth, UserControl.ScaleHeight) = True Then DrawPresent m_Buffer Else Redraw
+End Sub
+
+Private Sub UserControl_Terminate()
+  DrawFree m_Buffer
 End Sub
 
 Private Sub UserControl_Resize()

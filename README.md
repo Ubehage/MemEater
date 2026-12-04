@@ -1,4 +1,4 @@
-# MemEater v2 (2.1.1)  
+# MemEater v2 (2.2.0)  
 
 MemEater is a lightweight, portable utility for stress-testing Windows memory handling.  
 It is designed to intentionally overload system memory, allowing users and developers to observe how Windows behaves under low-memory conditions.
@@ -46,7 +46,13 @@ Use with caution and save your work before starting any test.
     - **Release all consumed memory:** Frees all memory used by MemEater.
 3. Observe system behavior and memory stats in real time.
 
-## Recent Changes (21. Jan 2026)
+## Recent Changes (4. Dec 2026, version 2.2.0)
+
+### Drawing and mouse handling
+- All controls now draw with the Windows GDI on an off-screen bitmap instead of VB's drawing methods. The window looks the same.
+- Mouse handling moved to a central module: a button no longer stays highlighted when another window opens over it.
+
+## Earlier Changes (21. Jan 2026)
 
 ### Optimized memory consumption.
 - Fixed a race condition that occurs when many consumers try to allocate large amounts of memory at once.

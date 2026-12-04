@@ -1,6 +1,6 @@
 VERSION 5.00
 Begin VB.UserControl SeperatorLine 
-   AutoRedraw      =   -1  'True
+   AutoRedraw      =   0   'False
    BackColor       =   &H00202020&
    ClientHeight    =   3600
    ClientLeft      =   0
@@ -17,9 +17,13 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 Option Explicit
 
+Dim m_Buffer As DRAW_BUFFER 'Everything is drawn on this memory bitmap (modDraw) and then copied to the window.
+
 Public Sub Refresh()
-  UserControl.Cls
+  Call DrawEnsure(m_Buffer, UserControl.hWnd, UserControl.ScaleWidth, UserControl.ScaleHeight, UserControl.BackColor)
+  DrawClear m_Buffer, UserControl.BackColor
   DrawLine
+  DrawPresent m_Buffer
 End Sub
 
 Private Sub DrawLine()
@@ -28,10 +32,18 @@ Private Sub DrawLine()
     .Left = 0
     .Top = 0
     .Right = (UserControl.ScaleWidth - Screen.TwipsPerPixelX)
-    UserControl.Line (.Left, .Top)-(.Right, .Top), COLOR_OUTLINE_LIGHT
+    modDraw.DrawLine m_Buffer, .Left, .Top, .Right, .Top, COLOR_OUTLINE_LIGHT
     .Top = (.Top + Screen.TwipsPerPixelY)
-    UserControl.Line (.Left, .Top)-(.Right, .Top), COLOR_OUTLINE
+    modDraw.DrawLine m_Buffer, .Left, .Top, .Right, .Top, COLOR_OUTLINE
   End With
+End Sub
+
+Private Sub UserControl_Paint()
+  If DrawIsCurrent(m_Buffer, UserControl.ScaleWidth, UserControl.ScaleHeight) = True Then DrawPresent m_Buffer Else Refresh
+End Sub
+
+Private Sub UserControl_Terminate()
+  DrawFree m_Buffer
 End Sub
 
 Private Sub UserControl_Resize()

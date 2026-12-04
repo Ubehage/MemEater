@@ -1,6 +1,6 @@
 VERSION 5.00
 Begin VB.UserControl MemFlood 
-   AutoRedraw      =   -1  'True
+   AutoRedraw      =   0   'False
    BackColor       =   &H00202020&
    ClientHeight    =   3600
    ClientLeft      =   0
@@ -21,26 +21,6 @@ Begin VB.UserControl MemFlood
       Value           =   "0"
       ShowRamText     =   "True"
    End
-   Begin VB.Label lblTitle 
-      AutoSize        =   -1  'True
-      BackStyle       =   0  'Transparent
-      Caption         =   "Physical RAM:"
-      BeginProperty Font 
-         Name            =   "Consolas"
-         Size            =   9.75
-         Charset         =   0
-         Weight          =   400
-         Underline       =   0   'False
-         Italic          =   0   'False
-         Strikethrough   =   0   'False
-      EndProperty
-      ForeColor       =   &H00E0E0E0&
-      Height          =   225
-      Left            =   315
-      TabIndex        =   1
-      Top             =   285
-      Width           =   1365
-   End
 End
 Attribute VB_Name = "MemFlood"
 Attribute VB_GlobalNameSpace = False
@@ -53,6 +33,9 @@ Dim m_Title As String
 Dim m_Value As Currency
 Dim m_Max As Currency
 Dim m_AutoRefresh As Boolean
+
+Dim m_Buffer As DRAW_BUFFER 'Everything is drawn on this memory bitmap (modDraw) and then copied to the window.
+Dim lblTitle As DRAW_LABEL
 
 Dim BorderRect As RECT
 
@@ -72,7 +55,9 @@ Public Property Get AutoRefresh() As Boolean
 End Property
 Public Property Let Title(New_Title As String)
   m_Title = New_Title
-  lblTitle.Caption = m_Title
+  DrawLabelCaption lblTitle, m_Title
+  NeedFullRedraw = True
+  Refresh
 End Property
 Public Property Let Value(New_Value As Currency)
   m_Value = New_Value
@@ -88,9 +73,13 @@ Public Property Let AutoRefresh(New_AutoRefresh As Boolean)
 End Property
 
 Public Sub Refresh()
+  If DrawIsCurrent(m_Buffer, UserControl.ScaleWidth, UserControl.ScaleHeight) = False Then NeedFullRedraw = True
+  Call DrawEnsure(m_Buffer, UserControl.hWnd, UserControl.ScaleWidth, UserControl.ScaleHeight, UserControl.BackColor)
   If FullRedrawNeeded Then
-    UserControl.Cls
+    DrawClear m_Buffer, UserControl.BackColor
     DrawBorder
+    DrawLabel m_Buffer, lblTitle
+    DrawPresent m_Buffer
   End If
   With Flood1
     .Value = m_Value
@@ -112,7 +101,7 @@ End Sub
 
 Private Sub DrawBorder()
   With BorderRect
-    UserControl.Line (.Left, .Top)-(.Right, .Bottom), COLOR_OUTLINE, B
+    DrawFrame m_Buffer, .Left, .Top, .Right, .Bottom, COLOR_OUTLINE
   End With
 End Sub
 
@@ -125,7 +114,7 @@ Private Sub SetBorderRect()
 End Sub
 
 Private Sub SetProperties()
-  lblTitle.Caption = m_Title
+  DrawLabelCaption lblTitle, m_Title
   With Flood1
     .Value = m_Value
     .Max = m_Max
@@ -134,9 +123,22 @@ End Sub
 
 Private Sub MoveObjects()
   SetBorderRect
-  lblTitle.Move (BorderRect.Left + (Screen.TwipsPerPixelX * 3)), (BorderRect.Top + (Screen.TwipsPerPixelY * 3))
+  lblTitle.Left = (BorderRect.Left + (Screen.TwipsPerPixelX * 3))
+  lblTitle.Top = (BorderRect.Top + (Screen.TwipsPerPixelY * 3))
   Flood1.Move lblTitle.Left, ((lblTitle.Top + lblTitle.Height) + (Screen.TwipsPerPixelY * 2)), (BorderRect.Right - (lblTitle.Left * 2))
   BorderRect.Bottom = ((Flood1.Top + Flood1.Height) + (lblTitle.Top - BorderRect.Top))
+End Sub
+
+Private Sub UserControl_Initialize()
+  DrawLabelInit lblTitle, "Consolas", 9.75, False, &HE0E0E0, "Physical RAM:"
+End Sub
+
+Private Sub UserControl_Paint()
+  If DrawIsCurrent(m_Buffer, UserControl.ScaleWidth, UserControl.ScaleHeight) = False Then NeedFullRedraw = True: Refresh Else DrawPresent m_Buffer
+End Sub
+
+Private Sub UserControl_Terminate()
+  DrawFree m_Buffer
 End Sub
 
 Private Sub UserControl_InitProperties()
