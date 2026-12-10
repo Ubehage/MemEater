@@ -1,8 +1,6 @@
 Attribute VB_Name = "modSystem"
 Option Explicit
 
-Global Const INVALID_HANDLE_VALUE As Long = -1&
-
 Private Const HWND_NOTOPMOST  As Long = -2
 Private Const HWND_TOPMOST  As Long = -1
 Private Const SWP_NOMOVE  As Long = &H2
@@ -26,10 +24,6 @@ Private Const ICC_PAGESCROLLER_CLASS  As Long = 1000
 Private Const ICC_NATIVEFNTCTL_CLASS  As Long = 2000
 Private Const ICC_STANDARD_CLASSES  As Long = 4000
 Private Const ICC_LINK_CLASS  As Long = 8000
-
-Private Const SYNCHRONIZE As Long = &H100000
-Private Const WAIT_OBJECT_0 As Long = 0&
-Private Const WAIT_TIMEOUT As Long = &H102&
 
 Global Const ERROR_ALREADY_EXISTS As Long = 183&
 
@@ -89,24 +83,7 @@ Public Declare Function ReleaseCapture Lib "user32" () As Long
 
 Public Declare Function GetLastError Lib "kernel32" () As Long
 
-Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
-Private Declare Function OpenProcess Lib "kernel32" (ByVal dwDesiredAccess As Long, ByVal bInheritHandle As Long, ByVal dwProcessId As Long) As Long
-Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal hHandle As Long, ByVal dwMilliseconds As Long) As Long
 Public Declare Function CloseHandle Lib "kernel32" (ByVal hObject As Long) As Long
-
-Public Function GetMypId() As Long
-  GetMypId = GetCurrentProcessId()
-End Function
-
-Public Function IsProcessAlive(ProcessId As Long) As Boolean
-  Dim hProc As Long, r As Long
-  If ProcessId = 0 Then Exit Function
-  hProc = OpenProcess(SYNCHRONIZE, 0, ProcessId)
-  If hProc = 0 Then Exit Function
-  r = WaitForSingleObject(hProc, 0)
-  Call CloseHandle(hProc)
-  IsProcessAlive = (r = WAIT_TIMEOUT)
-End Function
 
 Public Sub WindowOnTop(hwnd As Long, OnTop As Boolean)
   Dim wFlags As Long

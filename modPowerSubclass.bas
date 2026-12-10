@@ -1,5 +1,8 @@
-Attribute VB_Name = "modClientSubclass"
+Attribute VB_Name = "modPowerSubclass"
 Option Explicit
+
+'The main window listens for Windows suspending and resuming, and stops the children's page touching
+'while Windows suspends (modChildren.PauseChildren).
 
 Private Const GWL_WNDPROC = -4
 Private Const WM_POWERBROADCAST = &H218 'Power state is changing
@@ -11,24 +14,25 @@ Private Declare Function CallWindowProc Lib "user32" Alias "CallWindowProcA" (By
 
 Dim OldWndProc As Long
 
-Public Sub HookClientWindowProc(hWnd As Long)
-  OldWndProc = SetWindowLong(hWnd, GWL_WNDPROC, AddressOf ClientWndProc)
+Public Sub HookPowerMessages(hWnd As Long)
+  If OldWndProc <> 0 Then Exit Sub
+  OldWndProc = SetWindowLong(hWnd, GWL_WNDPROC, AddressOf PowerWndProc)
 End Sub
 
-Public Sub UnhookClient(hWnd As Long)
+Public Sub UnhookPowerMessages(hWnd As Long)
   If OldWndProc <> 0 Then
     Call SetWindowLong(hWnd, GWL_WNDPROC, OldWndProc)
     OldWndProc = 0
   End If
 End Sub
 
-Public Function ClientWndProc(ByVal hWnd As Long, ByVal uMsg As Long, ByVal wParam As Long, ByVal lParam As Long) As Long
+Public Function PowerWndProc(ByVal hWnd As Long, ByVal uMsg As Long, ByVal wParam As Long, ByVal lParam As Long) As Long
   If uMsg = WM_POWERBROADCAST Then
     If wParam = PBT_APMSUSPEND Then
-      frmClient.ToggleHibernate True
+      PauseChildren True
     ElseIf wParam = PBT_APMRESUMEAUTOMATIC Then
-      frmClient.ToggleHibernate False
+      PauseChildren False
     End If
   End If
-  ClientWndProc = CallWindowProc(OldWndProc, hWnd, uMsg, wParam, lParam)
+  PowerWndProc = CallWindowProc(OldWndProc, hWnd, uMsg, wParam, lParam)
 End Function

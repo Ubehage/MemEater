@@ -1,4 +1,4 @@
-# MemEater v2 (2.2.0)  
+# MemEater v2 (2.3.0)  
 
 MemEater is a lightweight, portable utility for stress-testing Windows memory handling.  
 It is designed to intentionally overload system memory, allowing users and developers to observe how Windows behaves under low-memory conditions.
@@ -8,16 +8,15 @@ It is designed to intentionally overload system memory, allowing users and devel
 - **Portable and Lightweight:** No installation or dependencies required—just run the executable.
 - **Built with Visual Basic 6:** 100% native, no .NET or runtime requirements.
 - **Custom Memory Load:** 
-  - Consume all available memory in one click.
-  - Instantly release all consumed memory.
-  - Consume memory in 1GB increments.
+  - Fill all physical RAM in one click (all of it but 1GB, which is left for Windows). The eaten pages are kept active, so Windows has to move everything else to the pagefile.
+  - Consume memory in 1GB increments, also beyond the physical RAM.
   - Release memory in 1GB decrements.
-  - Consume an arbitrary number of GB at once via the "Consume Multiple GB..." dialog.
-  - Release an arbitrary number of GB at once via the "Release Multiple GB..." dialog.
+  - Instantly release all consumed memory.
+  - Optionally lock the eaten memory in RAM, so Windows cannot move it to the pagefile at all.
 - **Real-Time Stats:** 
   - Displays physical RAM and committed memory usage.
-  - Shows number of active memory-consuming processes.
-- **Safe to Use:** All memory can be released with a single click.
+  - Shows the target, how much is eaten and how much of it is in RAM, and the number of memory-consuming processes.
+- **Safe to Use:** All memory can be released with a single click. The memory is always freed when MemEater closes, also if it crashes or is ended from the Task Manager.
 
 ## Intended Use
 
@@ -41,18 +40,34 @@ Use with caution and save your work before starting any test.
 
 1. Download and run the executable on a modern Windows system.
 2. Use the buttons to:
-    - **Consume 1GB:** Gradually increase memory usage.
-    - **Consume all RAM now:** Instantly allocate as much RAM as possible.
+    - **Fill RAM:** Eat all physical RAM but 1GB.
+    - **Consume 1GB:** Gradually increase memory usage. Click it several times to eat several GB.
+    - **Release 1GB:** Gradually decrease memory usage.
     - **Release all consumed memory:** Frees all memory used by MemEater.
+    - **Lock the eaten memory in RAM:** Windows may refuse to lock all of it; MemEater then says so, keeps what is locked and eats the rest without locking. It tries to lock again after memory is released.
 3. Observe system behavior and memory stats in real time.
 
-## Recent Changes (4. Dec 2026, version 2.2.0)
+## Recent Changes (10. Dec 2026, version 2.3.0)
+
+### Smaller window, new memory-eating processes
+- The buttons now change one target amount, which MemEater keeps eaten. "Consume all RAM now" is now "Fill RAM": all physical RAM but 1GB.
+- The "Consume Multiple GB..." and "Release Multiple GB..." buttons and their input boxes are gone: click "Consume 1GB" or "Release 1GB" several times instead.
+- New option: lock the eaten memory in RAM.
+- The memory-eating processes are now tied to MemEater by Windows itself: when MemEater closes, crashes or is ended, they end at once and the memory is freed.
+- A process that cannot get its memory no longer shows an "Out of memory" error; MemEater says that Windows refused more memory.
+- The status shows the target, the eaten memory and how much of it is in RAM.
+
+### Fixes
+- Sizes no longer show many decimals on Windows with a "." as decimal separator (e.g. English).
+- Exactly 1GB is no longer shown as "1G".
+
+## Earlier Changes (4. Dec 2026, version 2.2.0)
 
 ### Drawing and mouse handling
 - All controls now draw with the Windows GDI on an off-screen bitmap instead of VB's drawing methods. The window looks the same.
 - Mouse handling moved to a central module: a button no longer stays highlighted when another window opens over it.
 
-## Earlier Changes (21. Jan 2026)
+## Older Changes (21. Jan 2026)
 
 ### Optimized memory consumption.
 - Fixed a race condition that occurs when many consumers try to allocate large amounts of memory at once.
