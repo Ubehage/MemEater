@@ -1,4 +1,4 @@
-# MemEater v2 (2.3.1)  
+# MemEater v2 (2.3.2)  
 
 MemEater is a lightweight, portable utility for stress-testing Windows memory handling.  
 It is designed to intentionally overload system memory, allowing users and developers to observe how Windows behaves under low-memory conditions.
@@ -47,13 +47,18 @@ Use with caution and save your work before starting any test.
     - **Lock the eaten memory in RAM:** Windows may refuse to lock all of it; MemEater then says so, keeps what is locked and eats the rest without locking. It tries to lock again after memory is released.
 3. Observe system behavior and memory stats in real time.
 
-## Recent Changes (23. Dec 2026, version 2.3.1)
+## Recent Changes (23. Dec 2026, version 2.3.2)
+
+### Common controls
+- MemEater now sets up the Windows common controls the same way as the other PowerTools. The standard window classes are no longer set up by MemEater; they were not set up before 2.3.1 either. Nothing changes in the window.
+
+## Earlier Changes (23. Dec 2026, version 2.3.1)
 
 ### Fixes
 - The Windows common controls are now set up with the right values. Some of them were written as decimal numbers instead of hexadecimal, so the wrong set of controls was set up. Nothing changes in the window.
 - MemEater keeps the common-controls library loaded until it has closed, so the corrected setup cannot make it crash on closing.
 
-## Earlier Changes (10. Dec 2026, version 2.3.0)
+## Older Changes (10. Dec 2026, version 2.3.0)
 
 ### Smaller window, new memory-eating processes
 - The buttons now change one target amount, which MemEater keeps eaten. "Consume all RAM now" is now "Fill RAM": all physical RAM but 1GB.

@@ -69,7 +69,7 @@ Private Declare Function SetWindowPos Lib "user32.dll" (ByVal hwnd As Long, ByVa
 
 Private Declare Function SendMessage Lib "user32" Alias "SendMessageA" (ByVal hwnd As Long, ByVal wMsg As Long, ByVal wParam As Long, Param As Any) As Long
 Private Declare Sub InitCommonControls9x Lib "comctl32" Alias "InitCommonControls" ()
-Private Declare Function InitCommonControlsEx Lib "comctl32" (lpInitCtrls As tagINITCOMMONCONTROLSEX) As Boolean
+Private Declare Function InitCommonControlsEx Lib "comctl32" (lpInitCtrls As tagINITCOMMONCONTROLSEX) As Long
 
 Public Declare Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (ByRef lpDest As Any, ByVal lpSource As Any, ByVal cbCopy As Long)
 Public Declare Sub ZeroMemory Lib "kernel32.dll" Alias "RtlZeroMemory" (Destination As Any, ByVal Length As Long)
@@ -102,7 +102,7 @@ Public Function InitCommonControls(Optional ccFlags As COMMONCONTROLS_CLASSES = 
     .dwSize = Len(icc)
     .dwICC = ccFlags
   End With
-  InitCommonControls = InitCommonControlsEx(icc)
+  InitCommonControls = (InitCommonControlsEx(icc) <> 0)
 ExitNow:
   On Error GoTo 0
   Exit Function
