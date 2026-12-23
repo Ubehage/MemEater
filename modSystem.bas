@@ -20,10 +20,10 @@ Private Const ICC_DATE_CLASSES  As Long = &H100
 Private Const ICC_USEREX_CLASSES  As Long = &H200
 Private Const ICC_COOL_CLASSES  As Long = &H400
 Private Const ICC_INTERNET_CLASSES  As Long = &H800
-Private Const ICC_PAGESCROLLER_CLASS  As Long = 1000
-Private Const ICC_NATIVEFNTCTL_CLASS  As Long = 2000
-Private Const ICC_STANDARD_CLASSES  As Long = 4000
-Private Const ICC_LINK_CLASS  As Long = 8000
+Private Const ICC_PAGESCROLLER_CLASS  As Long = &H1000
+Private Const ICC_NATIVEFNTCTL_CLASS  As Long = &H2000
+Private Const ICC_STANDARD_CLASSES  As Long = &H4000
+Private Const ICC_LINK_CLASS  As Long = &H8000&
 
 Global Const ERROR_ALREADY_EXISTS As Long = 183&
 

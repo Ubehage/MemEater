@@ -62,6 +62,11 @@ Sub Main()
   'With the common-controls 6 manifest (MemEater2.RES), a program with UserControls crashes on closing under
   'Windows XP unless shell32.dll is loaded before the common controls. It stays loaded until the process ends.
   Call LoadLibrary("shell32.dll")
+  'The VB6 runtime frees the DLLs of Declare statements while the program ends, comctl32.dll included. With
+  'ICC_STANDARD_CLASSES nothing else holds comctl32.dll, so it unloads while windows still use its window
+  'procedures, and the program crashes on closing (proven in a Windows 10 VM, 2026-12-23). This reference is
+  'never freed, so comctl32.dll stays loaded until the process ends.
+  Call LoadLibrary("comctl32.dll")
   Call InitCommonControls
   Load frmMain
   frmMain.SetForm
